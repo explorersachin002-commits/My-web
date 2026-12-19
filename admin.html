@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#101510">
+	<title>Website admin — Sachin</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+	<style>
+		:root{--ink:#f4f3e9;--muted:#a9b0a5;--green:#b7d59a;--bg:#101510;--line:rgba(244,243,233,.13);--panel:#171e18}
+		*{box-sizing:border-box}
+		body{margin:0;background:var(--bg);color:var(--ink);font:14px 'DM Sans',sans-serif;line-height:1.6}
+		a{color:var(--green);text-decoration:none}
+		main{width:min(980px,calc(100% - 36px));margin:0 auto;padding:32px 0 80px}
+		header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
+		header a{font-size:18px;font-weight:700;color:var(--ink)}
+		header a span{color:var(--green)}
+		h1,h2,h3{font-family:'Playfair Display',serif;font-weight:500}
+		h1{font-size:clamp(34px,6vw,52px);line-height:1.1;margin:0 0 10px}
+		h2{font-size:28px;margin:0 0 18px}
+		h3{font-size:20px;margin:0 0 12px}
+		p{color:var(--muted)}
+		.panel{background:var(--panel);border:1px solid var(--line);padding:24px;margin:20px 0}
+		.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+		label{display:block;color:#d9ddd4;font-size:12px;margin-bottom:7px}
+		input,textarea,select{width:100%;border:1px solid var(--line);border-radius:4px;background:#101510;color:var(--ink);font:inherit;padding:12px}
+		input:focus,textarea:focus,select:focus{outline:2px solid var(--green);outline-offset:1px}
+		textarea{min-height:110px;resize:vertical}
+		.field{margin-bottom:16px}
+		.full{grid-column:1/-1}
+		.values-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+		fieldset{border:1px solid var(--line);padding:14px;margin:0}
+		legend{color:var(--green);font-size:12px;padding:0 6px}
+		button{border:0;border-radius:4px;background:var(--green);color:#182017;padding:11px 16px;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
+		button:hover{background:#c9e6ae}
+		button:disabled{opacity:.55;cursor:wait}
+		button.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}
+		button.danger{background:transparent;border:1px solid #ffb4a966;color:#ffb4a9}
+		.actions{display:flex;gap:10px;align-items:center;margin-top:8px}
+		.status{min-height:22px;margin:14px 0 0;color:var(--muted)}
+		.status[data-state="error"]{color:#ffb4a9}
+		.status[data-state="success"]{color:var(--green)}
+		.hint{font-size:12px;line-height:1.7}
+		.item{display:flex;justify-content:space-between;align-items:center;gap:18px;border-top:1px solid var(--line);padding:16px 0}
+		.item:first-child{border-top:0}
+		.item p{margin:4px 0 0;font-size:12px}
+		.item-actions{display:flex;gap:8px;flex-shrink:0}
+		.check{display:flex;align-items:center;gap:9px}
+		.check input{width:auto}
+		[hidden]{display:none!important}
+		@media(max-width:680px){.grid,.values-grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:18px}.item{align-items:flex-start;flex-direction:column}.item-actions{width:100%}}
+	</style>
+</head>
+<body>
+	<main>
+		<header>
+			<a href="index.html">sachin<span>.</span> <small>admin</small></a>
+			<button class="secondary" id="sign-out" type="button" hidden>Sign out</button>
+		</header>
+		<h1>Website admin</h1>
+		<p>Update your profile, social links, projects, and writing.</p>
+		<p class="status" id="admin-status" role="status" aria-live="polite"></p>
+
+		<section class="panel" id="setup-help">
+			<h2>Connect your Supabase project</h2>
+			<p>Run <code>supabase.sql</code> in the Supabase SQL Editor. Create an email/password user in Authentication, then add that user’s UUID to <code>public.site_admins</code> from the SQL Editor.</p>
+			<p>Set your Supabase project URL and public anon key in both <code>index.html</code> and this page. Never put a service-role key in website code.</p>
+		</section>
+
+		<form class="panel" id="login-form">
+			<h2>Admin sign in</h2>
+			<div class="grid">
+				<div class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email" autocomplete="username" required></div>
+				<div class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password" required></div>
+			</div>
+			<button type="submit">Sign in</button>
+		</form>
+
+		<div id="admin-panel" hidden>
+			<form class="panel" id="settings-form">
+				<h2>Site profile</h2>
+				<div class="grid">
+					<div class="field"><label for="display-name">Name shown on the homepage</label><input id="display-name" name="display_name" maxlength="80" required></div>
+					<div class="field"><label for="hero-intro">Introduction</label><textarea id="hero-intro" name="hero_intro" maxlength="1000" required></textarea></div>
+					<div class="field"><label for="about-heading">About heading</label><textarea id="about-heading" name="about_heading" maxlength="200" required></textarea></div>
+					<div class="field"><label for="about-text">About text</label><textarea id="about-text" name="about_text" maxlength="1000" required></textarea></div>
+					<div class="field full"><label for="quote">Quote</label><textarea id="quote" name="quote" maxlength="1000" required></textarea></div>
+					<div class="field full"><label for="contact-intro">Contact section introduction</label><textarea id="contact-intro" name="contact_intro" maxlength="500" required></textarea></div>
+				</div>
+				<h3>What matters to you</h3>
+				<div class="values-grid">
+					<fieldset><legend>Value 1</legend><div class="field"><label for="value-1-label">Label</label><input id="value-1-label" maxlength="60" required></div><div class="field"><label for="value-1-title">Title</label><input id="value-1-title" maxlength="100" required></div><div class="field"><label for="value-1-description">Description</label><textarea id="value-1-description" maxlength="500" required></textarea></div></fieldset>
+					<fieldset><legend>Value 2</legend><div class="field"><label for="value-2-label">Label</label><input id="value-2-label" maxlength="60" required></div><div class="field"><label for="value-2-title">Title</label><input id="value-2-title" maxlength="100" required></div><div class="field"><label for="value-2-description">Description</label><textarea id="value-2-description" maxlength="500" required></textarea></div></fieldset>
+					<fieldset><legend>Value 3</legend><div class="field"><label for="value-3-label">Label</label><input id="value-3-label" maxlength="60" required></div><div class="field"><label for="value-3-title">Title</label><input id="value-3-title" maxlength="100" required></div><div class="field"><label for="value-3-description">Description</label><textarea id="value-3-description" maxlength="500" required></textarea></div></fieldset>
+				</div>
+				<h3 style="margin-top:24px">Social profiles</h3>
+				<div class="grid">
+					<div class="field"><label for="social-instagram">Instagram URL</label><input id="social-instagram" type="url" placeholder="https://instagram.com/..." maxlength="500"></div>
+					<div class="field"><label for="social-youtube">YouTube URL</label><input id="social-youtube" type="url" placeholder="https://youtube.com/..." maxlength="500"></div>
+					<div class="field"><label for="social-facebook">Facebook URL</label><input id="social-facebook" type="url" placeholder="https://facebook.com/..." maxlength="500"></div>
+					<div class="field"><label for="social-github">GitHub URL</label><input id="social-github" type="url" placeholder="https://github.com/..." maxlength="500"></div>
+					<div class="field"><label for="social-whatsapp">WhatsApp URL</label><input id="social-whatsapp" type="url" placeholder="https://wa.me/..." maxlength="500"></div>
+				</div>
+				<button type="submit">Save homepage</button>
+			</form>
+
+			<form class="panel" id="content-form">
+				<h2 id="content-form-heading">Add a project or post</h2>
+				<div class="grid">
+					<div class="field"><label for="content-kind">Type</label><select id="content-kind" name="kind"><option value="project">Project</option><option value="post">Blog / news post</option></select></div>
+					<div class="field"><label for="content-title">Title</label><input id="content-title" name="title" maxlength="160" required></div>
+					<div class="field full"><label for="content-body">Description or post content</label><textarea id="content-body" name="body" maxlength="10000" required></textarea></div>
+					<div class="field"><label for="content-link">Optional link (https)</label><input id="content-link" name="link_url" type="url" maxlength="1000"></div>
+					<div class="field"><label for="content-image">Optional image (JPG, PNG, WebP; up to 5 MB)</label><input id="content-image" name="image" type="file" accept="image/jpeg,image/png,image/webp"></div>
+					<label class="check full"><input id="content-published" name="published" type="checkbox" checked> Publish on the website</label>
+				</div>
+				<div class="actions"><button id="content-save" type="submit">Save content</button><button class="secondary" id="content-cancel" type="button" hidden>Cancel edit</button></div>
+			</form>
+
+			<section class="panel">
+				<h2>Published and draft content</h2>
+				<div id="content-list"></div>
+			</section>
+		</div>
+	</main>
+	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+	<script>
+		const SUPABASE_URL='https://bvvwkjgbpxnwpitwkslw.supabase.co';
+		const SUPABASE_ANON_KEY='sb_publishable_DOk7hnE83yqreSneaZEPEQ_DeM0yPfB';
+		const configured=SUPABASE_URL.startsWith('https://')
+			&&SUPABASE_URL.endsWith('.supabase.co')
+			&&SUPABASE_ANON_KEY.startsWith('sb_publishable_');
+		const statusMessage=document.getElementById('admin-status');
+		const loginForm=document.getElementById('login-form');
+		const adminPanel=document.getElementById('admin-panel');
+		const signOutButton=document.getElementById('sign-out');
+		const settingsForm=document.getElementById('settings-form');
+		const contentForm=document.getElementById('content-form');
+		const contentList=document.getElementById('content-list');
+		const contentCancel=document.getElementById('content-cancel');
+		const contentSave=document.getElementById('content-save');
+		const SOCIALS=[
+			{name:'Instagram',id:'social-instagram'},
+			{name:'YouTube',id:'social-youtube'},
+			{name:'Facebook',id:'social-facebook'},
+			{name:'GitHub',id:'social-github'},
+			{name:'WhatsApp',id:'social-whatsapp'}
+		];
+		let client=null,currentUser=null,items=[],editingItem=null;
+
+		function setStatus(message,state=''){
+			statusMessage.textContent=message;
+			if(state)statusMessage.dataset.state=state;
+			else statusMessage.removeAttribute('data-state');
+		}
+
+		function requireHttps(value,label){
+			if(!value)return '';
+			const url=new URL(value);
+			if(url.protocol!=='https:')throw new Error(`${label} must use an https:// URL.`);
+			return url.href;
+		}
+
+		function fillSettings(data){
+			const defaults=data||{};
+			for(const name of ['display_name','hero_intro','about_heading','about_text','quote','contact_intro']){
+				settingsForm.elements[name].value=defaults[name]||'';
+			}
+			for(let index=0;index<3;index++){
+				const value=defaults.values?.[index]||{};
+				document.getElementById(`value-${index+1}-label`).value=value.label||'';
+				document.getElementById(`value-${index+1}-title`).value=value.title||'';
+				document.getElementById(`value-${index+1}-description`).value=value.description||'';
+			}
+			for(const social of SOCIALS){
+				const value=defaults.socials?.find(item=>item.name===social.name)?.url||'';
+				document.getElementById(social.id).value=value;
+			}
+		}
+
+		function readSettings(){
+			const values=Array.from({length:3},(_,index)=>({
+				label:document.getElementById(`value-${index+1}-label`).value.trim(),
+				title:document.getElementById(`value-${index+1}-title`).value.trim(),
+				description:document.getElementById(`value-${index+1}-description`).value.trim()
+			}));
+			const socials=SOCIALS.map(social=>({
+				name:social.name,
+				url:requireHttps(document.getElementById(social.id).value.trim(),social.name)
+			})).filter(social=>social.url);
+			return {
+				display_name:settingsForm.elements.display_name.value.trim(),
+				hero_intro:settingsForm.elements.hero_intro.value.trim(),
+				about_heading:settingsForm.elements.about_heading.value.trim(),
+				about_text:settingsForm.elements.about_text.value.trim(),
+				quote:settingsForm.elements.quote.value.trim(),
+				contact_intro:settingsForm.elements.contact_intro.value.trim(),
+				values,
+				socials
+			};
+		}
+
+		async function loadSettings(){
+			const {data,error}=await client.from('site_settings').select('data').eq('id','main').maybeSingle();
+			if(error)throw error;
+			if(!data)throw new Error('Site settings are missing. Run supabase.sql in the Supabase SQL Editor.');
+			fillSettings(data.data);
+		}
+
+		async function loadItems(){
+			const {data,error}=await client.from('content_items').select('*').order('created_at',{ascending:false});
+			if(error)throw error;
+			items=data||[];
+			renderItems();
+		}
+
+		function renderItems(){
+			contentList.replaceChildren();
+			if(items.length===0){
+				const empty=document.createElement('p');
+				empty.textContent='No projects or posts yet.';
+				contentList.append(empty);
+				return;
+			}
+			for(const item of items){
+				const row=document.createElement('article');
+				row.className='item';
+				const details=document.createElement('div');
+				const title=document.createElement('strong');
+				title.textContent=item.title;
+				const summary=document.createElement('p');
+				summary.textContent=`${item.kind==='post'?'Post':'Project'} · ${item.published?'Published':'Draft'}`;
+				details.append(title,summary);
+				const actions=document.createElement('div');
+				actions.className='item-actions';
+				const edit=document.createElement('button');
+				edit.type='button';
+				edit.className='secondary';
+				edit.textContent='Edit';
+				edit.addEventListener('click',()=>editItem(item));
+				const remove=document.createElement('button');
+				remove.type='button';
+				remove.className='danger';
+				remove.textContent='Delete';
+				remove.addEventListener('click',()=>deleteItem(item));
+				actions.append(edit,remove);
+				row.append(details,actions);
+				contentList.append(row);
+			}
+		}
+
+		function editItem(item){
+			editingItem=item;
+			contentForm.elements.kind.value=item.kind;
+			contentForm.elements.title.value=item.title;
+			contentForm.elements.body.value=item.body;
+			contentForm.elements.link_url.value=item.link_url||'';
+			contentForm.elements.published.checked=item.published;
+			contentForm.elements.image.value='';
+			document.getElementById('content-form-heading').textContent='Edit content';
+			contentSave.textContent='Update content';
+			contentCancel.hidden=false;
+			contentForm.scrollIntoView({behavior:'smooth',block:'start'});
+		}
+
+		function resetContentForm(){
+			editingItem=null;
+			contentForm.reset();
+			contentForm.elements.published.checked=true;
+			document.getElementById('content-form-heading').textContent='Add a project or post';
+			contentSave.textContent='Save content';
+			contentCancel.hidden=true;
+		}
+
+		async function deleteItem(item){
+			if(!window.confirm(`Delete “${item.title}”?`))return;
+			setStatus('Deleting content...');
+			let deleted=false;
+			try{
+				const {error}=await client.from('content_items').delete().eq('id',item.id);
+				if(error)throw error;
+				deleted=true;
+				if(item.image_path){
+					const {error:storageError}=await client.storage.from('site-media').remove([item.image_path]);
+					if(storageError)throw new Error(`Content deleted, but image cleanup failed: ${storageError.message}`);
+				}
+				await loadItems();
+				setStatus('Content deleted.','success');
+			}catch(error){
+				console.error('Unable to complete content deletion:',error);
+				setStatus(deleted?error.message:`Could not delete content: ${error.message}`,'error');
+			}
+		}
+
+		async function uploadImage(file){
+			if(file.size>5*1024*1024)throw new Error('Choose an image smaller than 5 MB.');
+			const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+			const extension=extensions[file.type];
+			if(!extension)throw new Error('Choose a JPG, PNG, or WebP image.');
+			const path=`${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+			const {error}=await client.storage.from('site-media').upload(path,file,{
+				cacheControl:'3600',
+				contentType:file.type,
+				upsert:false
+			});
+			if(error)throw error;
+			const {data}=client.storage.from('site-media').getPublicUrl(path);
+			return {path,url:data.publicUrl};
+		}
+
+		async function openAdmin(user){
+			const {data:isAdmin,error}=await client.rpc('is_site_admin');
+			if(error)throw error;
+			if(!isAdmin){
+				await client.auth.signOut();
+				throw new Error('This account is not an approved site admin. Add its user UUID to public.site_admins in Supabase.');
+			}
+			currentUser=user;
+			loginForm.hidden=true;
+			adminPanel.hidden=false;
+			signOutButton.hidden=false;
+			await Promise.all([loadSettings(),loadItems()]);
+			setStatus('Signed in. Changes are saved to your website database.','success');
+		}
+
+		async function initialize(){
+			if(!configured){
+				loginForm.querySelector('button[type="submit"]').disabled=true;
+				setStatus('Add your Supabase project URL and public anon key in admin.html and index.html to enable sign-in.','error');
+				return;
+			}
+			if(!window.supabase?.createClient){
+				loginForm.querySelector('button[type="submit"]').disabled=true;
+				setStatus('Could not load the Supabase client library. Check your connection and reload.','error');
+				return;
+			}
+			document.getElementById('setup-help').hidden=true;
+			client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+			const {data,error}=await client.auth.getSession();
+			if(error)throw error;
+			if(data.session)await openAdmin(data.session.user);
+		}
+
+		loginForm.addEventListener('submit',async event=>{
+			event.preventDefault();
+			setStatus('Signing in...');
+			const {data,error}=await client.auth.signInWithPassword({
+				email:loginForm.elements.email.value.trim(),
+				password:loginForm.elements.password.value
+			});
+			if(error){
+				console.error('Admin sign-in failed:',error);
+				setStatus(`Sign-in failed: ${error.message}`,'error');
+				return;
+			}
+			try{
+				await openAdmin(data.user);
+			}catch(error){
+				console.error('Unable to open admin portal:',error);
+				setStatus(error.message,'error');
+			}
+		});
+
+		settingsForm.addEventListener('submit',async event=>{
+			event.preventDefault();
+			setStatus('Saving homepage...');
+			try{
+				const data=readSettings();
+				const {error}=await client.from('site_settings').upsert({
+					id:'main',
+					data,
+					updated_at:new Date().toISOString()
+				},{onConflict:'id'});
+				if(error)throw error;
+				setStatus('Homepage settings saved. Reload your website to see the changes.','success');
+			}catch(error){
+				console.error('Unable to save homepage settings:',error);
+				setStatus(`Could not save homepage settings: ${error.message}`,'error');
+			}
+		});
+
+		contentForm.addEventListener('submit',async event=>{
+			event.preventDefault();
+			contentSave.disabled=true;
+			setStatus(editingItem?'Updating content...':'Saving content...');
+			let uploadedPath='';
+			let saved=false;
+			let cleanupWarning='';
+			const previousImagePath=editingItem?.image_path||null;
+			try{
+				const formData=new FormData(contentForm);
+				const file=contentForm.elements.image.files[0];
+				let imagePath=editingItem?.image_path||null;
+				let imageUrl=editingItem?.image_url||null;
+				if(file){
+					const upload=await uploadImage(file);
+					uploadedPath=upload.path;
+					imagePath=upload.path;
+					imageUrl=upload.url;
+				}
+				const payload={
+					kind:formData.get('kind'),
+					title:formData.get('title').trim(),
+					body:formData.get('body').trim(),
+					link_url:requireHttps(formData.get('link_url').trim(),'Content link'),
+					image_url:imageUrl,
+					image_path:imagePath,
+					published:contentForm.elements.published.checked,
+					updated_at:new Date().toISOString()
+				};
+				const result=editingItem
+					?await client.from('content_items').update(payload).eq('id',editingItem.id)
+					:await client.from('content_items').insert(payload);
+				if(result.error)throw result.error;
+				saved=true;
+				uploadedPath='';
+				if(previousImagePath&&previousImagePath!==imagePath){
+					const {error:cleanupError}=await client.storage.from('site-media').remove([previousImagePath]);
+					if(cleanupError){
+						console.error('Content was saved but the previous image could not be removed:',cleanupError);
+						cleanupWarning=`Content saved, but old image cleanup failed: ${cleanupError.message}`;
+					}
+				}
+				resetContentForm();
+				await loadItems();
+				setStatus(cleanupWarning||'Content saved to your website.',cleanupWarning?'error':'success');
+			}catch(error){
+				if(uploadedPath&&!saved){
+					const {error:cleanupError}=await client.storage.from('site-media').remove([uploadedPath]);
+					if(cleanupError)console.error('Unable to clean up an unused uploaded image:',cleanupError);
+				}
+				console.error('Unable to save content:',error);
+				setStatus(saved?`Content was saved, but the list could not refresh: ${error.message}`:`Could not save content: ${error.message}`,'error');
+			}finally{
+				contentSave.disabled=false;
+			}
+		});
+
+		contentCancel.addEventListener('click',resetContentForm);
+		signOutButton.addEventListener('click',async()=>{
+			const {error}=await client.auth.signOut();
+			if(error){
+				console.error('Unable to sign out:',error);
+				setStatus(`Could not sign out: ${error.message}`,'error');
+				return;
+			}
+			currentUser=null;
+			adminPanel.hidden=true;
+			loginForm.hidden=false;
+			signOutButton.hidden=true;
+			setStatus('Signed out.','success');
+		});
+
+		initialize().catch(error=>{
+			console.error('Unable to initialize admin portal:',error);
+			setStatus(`Could not initialize admin portal: ${error.message}`,'error');
+		});
+	</script>
+</body>
+</html>
