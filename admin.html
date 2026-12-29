@@ -56,7 +56,7 @@
 <body>
 	<main>
 		<header>
-			<a href="index.html">sachin<span>.</span> <small>admin</small></a>
+			<a href="home.html">sachin<span>.</span> <small>admin</small></a>
 			<button class="secondary" id="sign-out" type="button" hidden>Sign out</button>
 		</header>
 		<h1>Website admin</h1>
@@ -66,7 +66,7 @@
 		<section class="panel" id="setup-help">
 			<h2>Connect your Supabase project</h2>
 			<p>Run <code>supabase.sql</code> in the Supabase SQL Editor. Create an email/password user in Authentication, then add that user’s UUID to <code>public.site_admins</code> from the SQL Editor.</p>
-			<p>Set your Supabase project URL and public anon key in both <code>index.html</code> and this page. Never put a service-role key in website code.</p>
+			<p>Set your Supabase project URL and public anon key in both <code>home.html</code> and this page. Never put a service-role key or account password in website code.</p>
 		</section>
 
 		<form class="panel" id="login-form">
@@ -328,7 +328,7 @@
 		async function initialize(){
 			if(!configured){
 				loginForm.querySelector('button[type="submit"]').disabled=true;
-				setStatus('Add your Supabase project URL and public anon key in admin.html and index.html to enable sign-in.','error');
+				setStatus('Add your Supabase project URL and public anon key in admin.html and home.html to enable sign-in.','error');
 				return;
 			}
 			if(!window.supabase?.createClient){
